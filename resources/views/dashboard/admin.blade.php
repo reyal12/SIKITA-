@@ -14,6 +14,12 @@
             @include('dashboard.admin.partials.topbar', ['pageTitle' => 'Ringkasan Klinik'])
 
             <div class="admin-page-content">
+                @if (session('sukses'))
+                    <div class="dashboard-alert" role="status">{{ session('sukses') }}</div>
+                @endif
+                @if (session('peringatan'))
+                    <div class="dashboard-alert dashboard-alert--warning" role="status">{{ session('peringatan') }}</div>
+                @endif
                 <section id="ringkasan" class="dashboard-grid dashboard-grid--stats admin-dashboard-section" aria-label="Ringkasan klinik">
                     <article class="sikita-card dashboard-stat">
                         <span class="muted">Pasien terdaftar</span>

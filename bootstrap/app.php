@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Middleware\CheckPeran;
+use App\Http\Middleware\CheckSessionTimeout;
 use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,9 +16,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Daftarkan alias middleware hak akses peran
+        // Daftarkan alias middleware hak akses peran dan timeout sesi
         $middleware->alias([
             'peran' => CheckPeran::class,
+            'session.timeout' => CheckSessionTimeout::class,
+        ]);
+
+        // Periksa inaktivitas sesi pengguna pada setiap permintaan web
+        $middleware->web(append: [
+            CheckSessionTimeout::class,
         ]);
 
         // Arahkan tamu yang belum login ke rute login
@@ -31,6 +39,17 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Tangani CSRF / token sesi kadaluarsa dengan pengalihan yang ramah pengguna
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
+            $isDoctor = $request->is('dokter/*');
+            $redirectRoute = $isDoctor ? 'login.dokter' : 'login';
+
+            return redirect()->route($redirectRoute)->with(
+                'peringatan',
+                'Sesi Anda telah berakhir. Silakan masuk kembali.'
+            );
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

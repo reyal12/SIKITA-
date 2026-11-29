@@ -34,6 +34,20 @@ return [
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Session Inactivity Timeout (Seconds)
+    |--------------------------------------------------------------------------
+    |
+    | Batas waktu inaktivitas pengguna sebelum sesi otomatis diakhiri (logout).
+    |
+    */
+
+    'timeout_seconds' => (int) env(
+        'SESSION_TIMEOUT_SECONDS',
+        ((int) env('SESSION_TIMEOUT_MINUTES', 30)) * 60
+    ),
+
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*

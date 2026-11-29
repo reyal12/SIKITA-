@@ -36,6 +36,18 @@
                     </div>
                 @endif
 
+                <!-- Pesan Peringatan / Timeout Sesi -->
+                @if (session('peringatan'))
+                    <div style="background-color: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; padding: 0.85rem 1rem; border-radius: 12px; font-size: 0.88rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.6rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>{{ session('peringatan') }}</span>
+                    </div>
+                @endif
+
                 <!-- Pesan Error Umum -->
                 @if ($errors->any())
                     <div style="background-color: var(--warna-bahaya-latar); border: 1px solid rgba(185, 74, 72, 0.4); color: var(--warna-bahaya); padding: 0.85rem 1rem; border-radius: 12px; font-size: 0.88rem; margin-bottom: 1.5rem;">

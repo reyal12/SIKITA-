@@ -725,6 +725,12 @@ body {
     color: var(--warna-bahaya);
 }
 
+.dashboard-alert--warning {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #F59E0B;
+}
+
 .dashboard-empty {
     padding: 1rem 0;
     color: var(--warna-teks-muted);

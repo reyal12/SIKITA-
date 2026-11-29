@@ -68,6 +68,9 @@
                 @if (session('sukses'))
                     <div class="dashboard-alert" role="status">{{ session('sukses') }}</div>
                 @endif
+                @if (session('peringatan'))
+                    <div class="dashboard-alert dashboard-alert--warning" role="status">{{ session('peringatan') }}</div>
+                @endif
                 @if ($errors->any())
                     <div class="dashboard-alert dashboard-alert--error" role="alert">
                         <strong>Periksa kembali data yang dimasukkan.</strong>
