@@ -35,8 +35,8 @@ class SessionTimeoutTest extends TestCase
     {
         $patient = $this->createPatientUser();
 
-        // Simulasikan aktivitas terakhir 15 detik yang lalu (timeout 10 detik)
-        $expiredTime = time() - 15;
+        // Simulasikan aktivitas terakhir 70 detik yang lalu (timeout 60 detik / 1 menit)
+        $expiredTime = time() - 70;
 
         $response = $this->actingAs($patient)
             ->withSession(['last_activity_time' => $expiredTime])
@@ -51,7 +51,7 @@ class SessionTimeoutTest extends TestCase
     {
         $doctor = $this->createDoctorUser();
 
-        $expiredTime = time() - 15;
+        $expiredTime = time() - 70;
 
         $response = $this->actingAs($doctor)
             ->withSession(['last_activity_time' => $expiredTime])
@@ -65,7 +65,7 @@ class SessionTimeoutTest extends TestCase
     public function test_request_json_menerima_status_401_saat_timeout(): void
     {
         $patient = $this->createPatientUser();
-        $expiredTime = time() - 15;
+        $expiredTime = time() - 70;
 
         $response = $this->actingAs($patient)
             ->withSession(['last_activity_time' => $expiredTime])
