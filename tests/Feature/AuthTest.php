@@ -73,7 +73,8 @@ class AuthTest extends TestCase
         $this->get(route('login.dokter'))
             ->assertOk()
             ->assertSee('Masuk Dokter')
-            ->assertSee(route('register.dokter'));
+            ->assertDontSee(route('register.dokter'))
+            ->assertSee('Akun dokter didaftarkan oleh administrator klinik.');
 
         $this->post(route('register.dokter.store'), [
             'name' => 'Dr. Sari',

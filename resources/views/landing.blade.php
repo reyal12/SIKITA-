@@ -1247,7 +1247,6 @@
         <a href="{{ route('login') }}" class="lp-btn-outline">Masuk</a>
         <a href="{{ route('register') }}" class="lp-btn-primary">Daftar Sekarang</a>
         <a href="{{ route('login.dokter') }}" class="lp-btn-outline">Portal Dokter</a>
-        <a href="{{ route('register.dokter') }}" class="lp-btn-outline">Daftar Dokter</a>
     </div>
 
     <button class="lp-hamburger" id="hamburger" aria-label="Buka menu navigasi" aria-expanded="false">
@@ -1270,7 +1269,6 @@
         <a href="{{ route('login') }}" class="sikita-btn-outline">Masuk</a>
         <a href="{{ route('register') }}" class="sikita-btn-primer">Daftar Sekarang</a>
         <a href="{{ route('login.dokter') }}" class="sikita-btn-outline">Masuk Dokter</a>
-        <a href="{{ route('register.dokter') }}" class="sikita-btn-outline">Daftar sebagai Dokter</a>
     </div>
 </div>
 

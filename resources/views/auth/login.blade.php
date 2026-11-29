@@ -72,10 +72,15 @@
 
     <div style="text-align: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--warna-netral); font-size: 0.875rem; color: var(--warna-teks-muted);">
         @if ($doctorLogin ?? false)
-            Belum memiliki akun dokter?
-            <a href="{{ route('register.dokter') }}" style="color: var(--warna-primer); font-weight: 600; text-decoration: none; margin-left: 0.25rem;">
-                Daftar sebagai dokter
-            </a>
+            <p style="margin: 0; color: var(--warna-teks-muted);">
+                Akun dokter didaftarkan oleh administrator klinik.
+            </p>
+            <div style="margin-top: 0.65rem;">
+                Pasien?
+                <a href="{{ route('login') }}" style="color: var(--warna-primer); font-weight: 600; text-decoration: none; margin-left: 0.25rem;">
+                    Masuk di sini
+                </a>
+            </div>
         @else
             Belum memiliki akun pasien?
             <a href="{{ route('register') }}" style="color: var(--warna-primer); font-weight: 600; text-decoration: none; margin-left: 0.25rem;">
