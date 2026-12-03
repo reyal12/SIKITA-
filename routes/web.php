@@ -126,6 +126,8 @@ Route::middleware(['auth', 'peran:dokter'])->group(function () {
         ->name('dokter.jadwal-praktik.store');
     Route::patch('/dokter/jadwal-praktik/{schedule}', [DoctorScheduleController::class, 'update'])
         ->name('dokter.jadwal-praktik.update');
+    Route::delete('/dokter/jadwal-praktik', [DoctorScheduleController::class, 'destroyBulk'])
+        ->name('dokter.jadwal-praktik.destroy-bulk');
     Route::delete('/dokter/jadwal-praktik/{schedule}', [DoctorScheduleController::class, 'destroy'])
         ->name('dokter.jadwal-praktik.destroy');
 });

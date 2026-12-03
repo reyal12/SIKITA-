@@ -53,8 +53,18 @@
                         </thead>
                         <tbody>
                             @foreach ($appointments as $appointment)
-                                <tr>
-                                    <td>{{ \Illuminate\Support\Carbon::parse($appointment->tanggal_janji)->format('d M Y') }}<br><span class="muted">{{ substr($appointment->waktu_mulai, 0, 5) }}</span></td>
+                                @php
+                                    $appointmentDate = \Illuminate\Support\Carbon::parse($appointment->tanggal_janji);
+                                    $isToday = $appointmentDate->isToday();
+                                @endphp
+                                <tr @class(['dashboard-row--today' => $isToday])>
+                                    <td>
+                                        {{ $appointmentDate->format('d M Y') }}
+                                        @if ($isToday)
+                                            <span class="dashboard-badge dashboard-badge--hari-ini">Hari ini</span>
+                                        @endif
+                                        <br><span class="muted">{{ substr($appointment->waktu_mulai, 0, 5) }}</span>
+                                    </td>
                                     <td>{{ $appointment->nomor_janji }}<br><span class="muted">No. {{ $appointment->nomor_antrean }}</span></td>
                                     <td><strong>{{ $appointment->nama_pasien }}</strong><br><span class="muted">{{ $appointment->nomor_pasien }}</span></td>
                                     <td>{{ $appointment->keluhan_utama ?: '—' }}</td>

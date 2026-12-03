@@ -111,6 +111,29 @@ class DoctorScheduleController extends Controller
             ->with('sukses', 'Jadwal praktik berhasil dihapus.');
     }
 
+    public function destroyBulk(Request $request): RedirectResponse
+    {
+        $doctor = $this->doctorForUser($request);
+        $validated = $request->validate([
+            'schedule_ids' => ['required', 'array', 'min:1'],
+            'schedule_ids.*' => ['required', 'integer', 'distinct'],
+        ], [
+            'schedule_ids.required' => 'Pilih minimal satu jadwal praktik yang ingin dihapus.',
+            'schedule_ids.min' => 'Pilih minimal satu jadwal praktik yang ingin dihapus.',
+        ]);
+
+        $scheduleIds = array_map('intval', $validated['schedule_ids']);
+        $deleted = DB::table('jadwal_dokter')
+            ->where('dokter_id', $doctor->id)
+            ->whereIn('id', $scheduleIds)
+            ->delete();
+
+        abort_if($deleted === 0, 404);
+
+        return redirect()->route('dokter.jadwal-praktik.index')
+            ->with('sukses', "{$deleted} jadwal praktik berhasil dihapus.");
+    }
+
     /**
      * @return array<string, array<int, string>>
      */
