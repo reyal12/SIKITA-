@@ -90,7 +90,6 @@ class DashboardController extends Controller
                 'scheduled_today' => DB::table('janji_temu')
                     ->where('dokter_id', $doctor->id)
                     ->whereDate('tanggal_janji', today())
-                    ->where('status', 'terjadwal')
                     ->count(),
                 'scheduled_total' => DB::table('janji_temu')
                     ->where('dokter_id', $doctor->id)
