@@ -2085,6 +2085,53 @@ body {
     max-width: 860px;
 }
 
+.patient-appointment-detail {
+    overflow: hidden;
+    border: 1px solid #e8ece9;
+    border-radius: 12px;
+    background: #fbfcfb;
+}
+
+.patient-detail-number {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.1rem 1.2rem;
+    border-bottom: 1px solid #e8ece9;
+    background: #f2f7f3;
+}
+
+.patient-detail-number strong {
+    color: #344b3b;
+    font-size: 1.15rem;
+}
+
+.patient-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.2rem;
+}
+
+.patient-detail-grid > div {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.patient-detail-grid strong {
+    color: #45554b;
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.patient-detail-notes {
+    padding: 0 1.2rem 1.2rem;
+}
+
+.patient-detail-notes p {
+    margin: 0.4rem 0 0;
+    color: #59675f;
+}
+
 @media (max-width: 1000px) {
     .patient-app-shell {
         grid-template-columns: 220px minmax(0, 1fr);
@@ -2242,6 +2289,16 @@ body {
 
     .patient-appointment-meta {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .patient-detail-grid {
+        grid-template-columns: 1fr;
+        gap: 0.8rem;
+        padding: 1rem;
+    }
+
+    .patient-detail-notes {
+        padding: 0 1rem 1rem;
     }
 
     .doctor-overview-grid,

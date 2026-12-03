@@ -52,7 +52,7 @@
                         @csrf
                         <button class="patient-button patient-button--light" type="submit">Batalkan</button>
                     </form>
-                    <a class="patient-button patient-button--primary" href="{{ route('pasien.janji-temu') }}">Lihat Detail</a>
+                    <a class="patient-button patient-button--primary" href="{{ route('pasien.janji-temu.show', $activeAppointment->id) }}">Lihat Detail</a>
                 </div>
             @else
                 <div class="patient-empty-appointment">

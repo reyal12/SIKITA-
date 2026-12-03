@@ -105,7 +105,7 @@
             <div class="dashboard-table-wrap">
                 <table class="dashboard-table">
                     <thead>
-                        <tr><th>Tanggal &amp; waktu</th><th>Nomor antrean</th><th>Dokter</th><th>Keluhan</th><th>Status</th><th></th></tr>
+                        <tr><th>Tanggal &amp; waktu</th><th>Nomor antrean</th><th>Dokter</th><th>Keluhan</th><th>Status</th><th>Aksi</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($appointments as $appointment)
@@ -116,6 +116,7 @@
                                 <td>{{ $appointment->keluhan_utama ?: '—' }}</td>
                                 <td><span class="dashboard-badge dashboard-badge--{{ $appointment->status }}">{{ ['terjadwal' => 'Terjadwal', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan'][$appointment->status] ?? $appointment->status }}</span></td>
                                 <td>
+                                    <a class="patient-button patient-button--light" href="{{ route('pasien.janji-temu.show', $appointment->id) }}">Detail</a>
                                     @if ($appointment->status === 'terjadwal')
                                         <form method="POST" action="{{ route('pasien.janji-temu.cancel', $appointment->id) }}" onsubmit="return confirm('Batalkan janji temu ini?')">
                                             @csrf

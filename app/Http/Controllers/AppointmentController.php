@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class AppointmentController extends Controller
 {
@@ -123,6 +124,43 @@ class AppointmentController extends Controller
 
         return redirect()->route('pasien.dashboard')
             ->with('sukses', "Janji temu berhasil dibuat dengan nomor {$appointmentNumber}.");
+    }
+
+    public function show(Request $request, int $appointment): View
+    {
+        $patient = DB::table('pasien')
+            ->where('pengguna_id', $request->user()->id)
+            ->first();
+
+        abort_if($patient === null, 404);
+
+        $appointmentDetails = DB::table('janji_temu as j')
+            ->join('dokter as d', 'd.id', '=', 'j.dokter_id')
+            ->join('spesialis as s', 's.id', '=', 'd.spesialis_id')
+            ->where('j.id', $appointment)
+            ->where('j.pasien_id', $patient->id)
+            ->select([
+                'j.id',
+                'j.nomor_janji',
+                'j.nomor_antrean',
+                'j.tanggal_janji',
+                'j.waktu_mulai',
+                'j.status',
+                'j.keluhan_utama',
+                'j.catatan',
+                'd.nama_lengkap as nama_dokter',
+                's.nama as nama_spesialis',
+            ])
+            ->first();
+
+        abort_if($appointmentDetails === null, 404);
+
+        return view('dashboard.pasien.janji-temu-detail', [
+            'user' => $request->user(),
+            'pageTitle' => 'Detail Janji Temu',
+            'activePage' => 'janji-temu',
+            'appointment' => $appointmentDetails,
+        ]);
     }
 
     public function cancel(Request $request, int $appointment): RedirectResponse

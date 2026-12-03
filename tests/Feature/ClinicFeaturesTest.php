@@ -211,7 +211,7 @@ class ClinicFeaturesTest extends TestCase
             'created_at' => now()->addSecond(),
             'updated_at' => now()->addSecond(),
         ]);
-        $this->createAppointment(
+        $activeAppointmentId = $this->createAppointment(
             $patientId,
             $doctorId,
             now()->addDay()->toDateString(),
@@ -225,6 +225,7 @@ class ClinicFeaturesTest extends TestCase
             ->assertSee('Patient')
             ->assertSee('Selamat Datang, '.$patient->name)
             ->assertSee('Janji Temu Aktif')
+            ->assertSee('href="'.route('pasien.janji-temu.show', $activeAppointmentId).'"', false)
             ->assertSee('Bayar Sekarang')
             ->assertSee('50.000')
             ->assertSee('href="'.route('pasien.dashboard').'"', false)
@@ -264,6 +265,34 @@ class ClinicFeaturesTest extends TestCase
             ->assertOk()
             ->assertSee('Profil Pasien')
             ->assertSee('Simpan Profil');
+    }
+
+    public function test_patient_can_open_only_their_own_appointment_detail_page(): void
+    {
+        $patient = $this->createUserWithRole('pasien');
+        $patientId = $this->createPatientRecord($patient);
+        $doctorId = $this->createDoctor();
+        $appointmentId = $this->createAppointment(
+            $patientId,
+            $doctorId,
+            now()->addDay()->toDateString(),
+            '09:30:00',
+        );
+
+        $this->actingAs($patient)
+            ->get(route('pasien.janji-temu.show', $appointmentId))
+            ->assertOk()
+            ->assertSee('Detail Janji Temu')
+            ->assertSee('Nomor janji temu')
+            ->assertSee(DB::table('janji_temu')->where('id', $appointmentId)->value('nomor_janji'))
+            ->assertSee('#1')
+            ->assertDontSee('Buat janji temu baru');
+
+        $otherPatient = $this->createUserWithRole('pasien');
+
+        $this->actingAs($otherPatient)
+            ->get(route('pasien.janji-temu.show', $appointmentId))
+            ->assertNotFound();
     }
 
     public function test_patient_can_update_their_profile_without_creating_a_record_at_registration(): void
