@@ -292,21 +292,122 @@ class ClinicFeaturesTest extends TestCase
         ]);
     }
 
-    public function test_admin_payment_mutation_routes_are_removed(): void
+    public function test_admin_can_manage_payments_and_patient_can_confirm_payment_method(): void
     {
         $admin = $this->createUserWithRole('admin');
+        $patientUser = $this->createUserWithRole('pasien');
+        $patientId = $this->createPatientRecord($patientUser);
+
         $this->actingAs($admin)
-            ->post('/admin/pembayaran')
-            ->assertNotFound();
-        $this->actingAs($admin)
-            ->patch('/admin/pembayaran/1')
-            ->assertNotFound();
-        $this->actingAs($admin)
-            ->get(route('admin.dashboard'))
+            ->get(route('admin.pembayaran.index'))
             ->assertOk()
-            ->assertDontSee('Riwayat pembayaran')
-            ->assertDontSee('Catat tagihan');
-        $this->assertDatabaseCount('pembayaran', 0);
+            ->assertSee('Catat tagihan baru');
+
+        $this->actingAs($admin)
+            ->post(route('admin.pembayaran.store'), [
+                'patient_id' => $patientId,
+                'amount' => 75000,
+                'payment_method' => 'tunai',
+                'status' => 'menunggu',
+                'notes' => 'Biaya konsultasi',
+            ])
+            ->assertRedirect(route('admin.pembayaran.index'));
+
+        $payment = DB::table('pembayaran')->where('pasien_id', $patientId)->first();
+        $this->assertNotNull($payment);
+
+        $this->actingAs($patientUser)
+            ->post(route('pasien.pembayaran.bayar', $payment->id), [
+                'payment_method' => 'bpjs',
+                'bpjs_number' => '0001234567890',
+            ])
+            ->assertRedirect(route('pasien.pembayaran'));
+
+        $this->assertDatabaseHas('pembayaran', [
+            'id' => $payment->id,
+            'metode_pembayaran' => 'bpjs',
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.pembayaran.status', $payment->id), [
+                'status' => 'dibayar',
+            ])
+            ->assertRedirect(route('admin.pembayaran.index'));
+
+        $this->assertDatabaseHas('pembayaran', [
+            'id' => $payment->id,
+            'status' => 'dibayar',
+        ]);
+    }
+
+    public function test_doctor_examination_automatically_creates_bill_from_medicine_prices_and_supports_bpjs(): void
+    {
+        $doctorUser = $this->createUserWithRole('dokter');
+        $doctorId = $this->createDoctor($doctorUser);
+        $patientUser = $this->createUserWithRole('pasien');
+        $patientId = $this->createPatientRecord($patientUser);
+        $medicineId = DB::table('obat')->insertGetId([
+            'kode' => 'OBT-BYR-1',
+            'nama' => 'Amoksisilin',
+            'unit' => 'kapsul',
+            'satuan' => 'kapsul',
+            'stok' => 50,
+            'stok_minimum' => 5,
+            'harga_satuan' => 5000,
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $appointmentUmum = $this->createAppointment($patientId, $doctorId, now()->toDateString(), '09:00:00');
+        $this->actingAs($doctorUser)
+            ->post(route('dokter.pemeriksaan.store', $appointmentUmum), [
+                'diagnosis' => 'Infeksi ringan',
+                'consultation_fee' => 25000,
+                'coverage_type' => 'umum',
+                'prescriptions' => [
+                    [
+                        'medicine_id' => $medicineId,
+                        'dosage' => '500 mg',
+                        'frequency' => '3x1',
+                        'quantity' => 10,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('pembayaran', [
+            'janji_temu_id' => $appointmentUmum,
+            'pasien_id' => $patientId,
+            'jumlah' => 75000,
+            'status' => 'menunggu',
+        ]);
+
+        $appointmentBpjs = $this->createAppointment($patientId, $doctorId, now()->toDateString(), '10:00:00');
+        $this->actingAs($doctorUser)
+            ->post(route('dokter.pemeriksaan.store', $appointmentBpjs), [
+                'diagnosis' => 'Kontrol rutin',
+                'consultation_fee' => 25000,
+                'coverage_type' => 'bpjs',
+                'prescriptions' => [
+                    [
+                        'medicine_id' => $medicineId,
+                        'dosage' => '500 mg',
+                        'frequency' => '3x1',
+                        'quantity' => 10,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('pembayaran', [
+            'janji_temu_id' => $appointmentBpjs,
+            'pasien_id' => $patientId,
+            'jumlah' => 0,
+            'metode_pembayaran' => 'bpjs',
+            'status' => 'dibayar',
+        ]);
     }
 
     public function test_doctor_can_complete_only_their_own_scheduled_appointments(): void

@@ -88,7 +88,7 @@
                                         <select class="sikita-input" name="prescriptions[__INDEX__][medicine_id]" required>
                                             <option value="">Pilih obat</option>
                                             @foreach ($medicines as $medicine)
-                                                <option value="{{ $medicine->id }}">{{ $medicine->nama }} &bull; stok {{ $medicine->stok }} {{ $medicine->satuan }}</option>
+                                                <option value="{{ $medicine->id }}">{{ $medicine->nama }} &bull; Rp{{ number_format((float) $medicine->harga_satuan, 0, ',', '.') }}/{{ $medicine->satuan }} &bull; stok {{ $medicine->stok }}</option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -118,6 +118,25 @@
                         </template>
                     @endif
                 </fieldset>
+
+                <fieldset class="doctor-fieldset">
+                    <legend>Biaya layanan &amp; penjaminan</legend>
+                    <div class="dashboard-form-grid">
+                        <div class="dashboard-field">
+                            <label for="coverage_type">Jenis penjaminan</label>
+                            <select class="sikita-input" id="coverage_type" name="coverage_type">
+                                <option value="umum" @selected(old('coverage_type', 'umum') === 'umum')>Umum (Bayar Mandiri)</option>
+                                <option value="bpjs" @selected(old('coverage_type') === 'bpjs')>Ditanggung BPJS Kesehatan</option>
+                            </select>
+                        </div>
+                        <div class="dashboard-field">
+                            <label for="consultation_fee">Biaya konsultasi / tindakan (Rp)</label>
+                            <input class="sikita-input" id="consultation_fee" name="consultation_fee" type="number" min="0" step="500" value="{{ old('consultation_fee', 0) }}" placeholder="0">
+                        </div>
+                    </div>
+                    <p class="muted" style="margin-top: 0.5rem; font-size: 0.85rem;">Total tagihan otomatis dihitung dari biaya konsultasi ditambah harga satuan &times; jumlah obat pada resep (Rp 0 jika ditanggung BPJS).</p>
+                </fieldset>
+
                 <button class="patient-button patient-button--primary" type="submit">Simpan pemeriksaan</button>
             </form>
         @endif

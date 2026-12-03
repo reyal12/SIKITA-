@@ -45,8 +45,10 @@ Route::middleware(['auth', 'peran:admin'])
     ->name('admin.')
     ->group(function (): void {
         Route::get('dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+        Route::get('pembayaran', [PaymentController::class, 'index'])->name('pembayaran.index');
         Route::post('pembayaran', [PaymentController::class, 'store'])->name('pembayaran.store');
         Route::patch('pembayaran/{payment}', [PaymentController::class, 'updateStatus'])
+            ->whereNumber('payment')
             ->name('pembayaran.status');
 
         Route::resource('pasien', AdminPatientManagementController::class)
@@ -143,6 +145,9 @@ Route::middleware(['auth', 'peran:pasien'])->group(function () {
         ->name('pasien.riwayat-medis');
     Route::get('/pasien/pembayaran', [DashboardController::class, 'pembayaran'])
         ->name('pasien.pembayaran');
+    Route::post('/pasien/pembayaran/{payment}/bayar', [PaymentController::class, 'payByPatient'])
+        ->whereNumber('payment')
+        ->name('pasien.pembayaran.bayar');
     Route::get('/pasien/profil', [DashboardController::class, 'profil'])
         ->name('pasien.profil');
     Route::post('/pasien/profil', [PatientProfileController::class, 'update'])->name('pasien.profil.update');

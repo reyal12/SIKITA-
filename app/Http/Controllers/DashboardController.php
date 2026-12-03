@@ -181,12 +181,16 @@ class DashboardController extends Controller
     public function pembayaran(Request $request): View
     {
         $patient = $this->patientForUser($request->user()->id);
+        $payments = $patient ? $this->patientPayments($patient->id) : collect();
 
         return view('dashboard.pasien.pembayaran', [
             'user' => $request->user(),
             'pageTitle' => 'Pembayaran',
             'activePage' => 'pembayaran',
-            'payments' => $patient ? $this->patientPayments($patient->id) : collect(),
+            'payments' => $payments,
+            'prescriptionItemsByAppointment' => $patient
+                ? $this->paymentPrescriptionItems($payments->pluck('janji_temu_id')->filter()->values())
+                : collect(),
         ]);
     }
 
@@ -280,6 +284,32 @@ class DashboardController extends Controller
             ->where('pasien_id', $patientId)
             ->orderByDesc('created_at')
             ->get();
+    }
+
+    /**
+     * @param  Collection<int, mixed>  $appointmentIds
+     * @return Collection<int, Collection<int, object>>
+     */
+    private function paymentPrescriptionItems(Collection $appointmentIds): Collection
+    {
+        if ($appointmentIds->isEmpty()) {
+            return collect();
+        }
+
+        return DB::table('rekam_medis as rm')
+            ->join('resep as r', 'r.rekam_medis_id', '=', 'rm.id')
+            ->join('detail_resep as dr', 'dr.resep_id', '=', 'r.id')
+            ->join('obat as o', 'o.id', '=', 'dr.obat_id')
+            ->whereIn('rm.janji_temu_id', $appointmentIds)
+            ->orderBy('o.nama')
+            ->get([
+                'rm.janji_temu_id',
+                'o.nama as nama_obat',
+                'o.satuan',
+                'o.harga_satuan',
+                'dr.jumlah',
+            ])
+            ->groupBy('janji_temu_id');
     }
 
     private function doctorSchedules(): Collection

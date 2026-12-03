@@ -146,10 +146,8 @@ class AdminClinicOperationsTest extends TestCase
             ['GET', '/admin/informasi-klinik'],
             ['GET', '/admin/pelayanan'],
             ['GET', '/admin/laporan'],
-            ['GET', '/admin/pembayaran'],
             ['GET', '/admin/riwayat-pembayaran'],
             ['GET', '/admin/catat-tagihan'],
-            ['POST', '/admin/pembayaran'],
         ] as [$method, $uri]) {
             $this->actingAs($admin)->call($method, $uri)->assertNotFound();
         }

@@ -61,6 +61,14 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
             <span>Pantau Pendaftaran &amp; Pelayanan</span>
         </a>
+        <a
+            class="{{ $activePage === 'pembayaran' ? 'is-active' : '' }}"
+            href="{{ route('admin.pembayaran.index') }}"
+            @if ($activePage === 'pembayaran') aria-current="page" @endif
+        >
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+            <span>Pembayaran</span>
+        </a>
     </nav>
     <div class="admin-sidebar-footer">
         <span class="admin-sidebar-footer-mark" aria-hidden="true">+</span>

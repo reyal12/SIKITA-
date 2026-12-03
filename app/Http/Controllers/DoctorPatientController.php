@@ -121,7 +121,7 @@ class DoctorPatientController extends Controller
             'medicines' => DB::table('obat')
                 ->where('aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'kode', 'nama', 'satuan', 'stok']),
+                ->get(['id', 'kode', 'nama', 'satuan', 'stok', 'harga_satuan']),
         ]);
     }
 
@@ -145,6 +145,8 @@ class DoctorPatientController extends Controller
             'diagnosis' => ['required', 'string', 'max:2000'],
             'treatment_plan' => ['nullable', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'consultation_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'coverage_type' => ['nullable', 'in:umum,bpjs'],
             'prescriptions' => ['nullable', 'array', 'max:10'],
             'prescriptions.*.medicine_id' => ['required', 'integer', 'exists:obat,id'],
             'prescriptions.*.dosage' => ['required', 'string', 'max:100'],
@@ -171,12 +173,13 @@ class DoctorPatientController extends Controller
             $medicineIds = collect($validated['prescriptions'] ?? [])
                 ->pluck('medicine_id')
                 ->unique();
-            $activeMedicineCount = DB::table('obat')
+            $medicinesById = DB::table('obat')
                 ->whereIn('id', $medicineIds)
                 ->where('aktif', true)
-                ->count();
+                ->get(['id', 'nama', 'satuan', 'harga_satuan'])
+                ->keyBy('id');
 
-            if ($activeMedicineCount !== $medicineIds->count()) {
+            if ($medicinesById->count() !== $medicineIds->count()) {
                 throw ValidationException::withMessages([
                     'prescriptions' => 'Obat yang dipilih tidak aktif atau tidak tersedia.',
                 ]);
@@ -201,6 +204,13 @@ class DoctorPatientController extends Controller
                 'updated_at' => now(),
             ]);
 
+            $medicineTotal = 0.0;
+            $noteDetails = [];
+            $consultationFee = (float) ($validated['consultation_fee'] ?? 0);
+            if ($consultationFee > 0) {
+                $noteDetails[] = 'Konsultasi/Tindakan: Rp'.number_format($consultationFee, 0, ',', '.');
+            }
+
             if (! empty($validated['prescriptions'])) {
                 $prescriptionId = DB::table('resep')->insertGetId([
                     'rekam_medis_id' => $recordId,
@@ -211,6 +221,16 @@ class DoctorPatientController extends Controller
                 ]);
 
                 foreach ($validated['prescriptions'] as $item) {
+                    $medicine = $medicinesById->get((int) $item['medicine_id']);
+                    $unitPrice = (float) ($medicine?->harga_satuan ?? 0);
+                    $quantity = (int) $item['quantity'];
+                    $subtotal = $unitPrice * $quantity;
+                    $medicineTotal += $subtotal;
+
+                    if ($medicine !== null) {
+                        $noteDetails[] = "{$medicine->nama} ({$quantity} {$medicine->satuan} x Rp".number_format($unitPrice, 0, ',', '.').')';
+                    }
+
                     DB::table('detail_resep')->insert([
                         'resep_id' => $prescriptionId,
                         'obat_id' => $item['medicine_id'],
@@ -223,6 +243,47 @@ class DoctorPatientController extends Controller
                         'updated_at' => now(),
                     ]);
                 }
+            }
+
+            $totalBill = $consultationFee + $medicineTotal;
+            $coverageType = $validated['coverage_type'] ?? 'umum';
+
+            if ($coverageType === 'bpjs') {
+                $bpjsNote = 'Ditanggung BPJS Kesehatan';
+                if ($totalBill > 0) {
+                    $bpjsNote .= ' (Nilai layanan & obat: Rp'.number_format($totalBill, 0, ',', '.').')';
+                }
+                if ($noteDetails !== []) {
+                    $bpjsNote .= ' — '.implode(', ', $noteDetails);
+                }
+
+                DB::table('pembayaran')->insert([
+                    'nomor_pembayaran' => 'BYR-'.Str::upper(Str::random(12)),
+                    'pasien_id' => $appointmentData->pasien_id,
+                    'janji_temu_id' => $appointment,
+                    'dibuat_oleh' => $doctor->pengguna_id,
+                    'jumlah' => 0,
+                    'metode_pembayaran' => 'bpjs',
+                    'status' => 'dibayar',
+                    'dibayar_pada' => now(),
+                    'catatan' => $bpjsNote,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } elseif ($totalBill > 0) {
+                DB::table('pembayaran')->insert([
+                    'nomor_pembayaran' => 'BYR-'.Str::upper(Str::random(12)),
+                    'pasien_id' => $appointmentData->pasien_id,
+                    'janji_temu_id' => $appointment,
+                    'dibuat_oleh' => $doctor->pengguna_id,
+                    'jumlah' => $totalBill,
+                    'metode_pembayaran' => 'tunai',
+                    'status' => 'menunggu',
+                    'dibayar_pada' => null,
+                    'catatan' => implode(', ', $noteDetails),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
             }
 
             DB::table('janji_temu')
