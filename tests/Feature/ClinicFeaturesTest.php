@@ -430,6 +430,7 @@ class ClinicFeaturesTest extends TestCase
             ->assertSee('Janji Temu Pasien')
             ->assertSee('href="'.route('dokter.profil').'"', false)
             ->assertDontSee('<span>Profil</span>', false)
+            ->assertDontSee('dashboard-badge--hari-ini', false)
             ->assertSee(DB::table('pasien')->where('id', $patientId)->value('nama_lengkap'));
 
         $this->actingAs($doctorUser)
@@ -457,6 +458,27 @@ class ClinicFeaturesTest extends TestCase
             'id' => $otherAppointmentId,
             'status' => 'terjadwal',
         ]);
+    }
+
+    public function test_doctor_dashboard_highlights_todays_appointments(): void
+    {
+        $doctorUser = $this->createUserWithRole('dokter');
+        $doctorId = $this->createDoctor($doctorUser);
+        $patientId = $this->createPatientRecord($this->createUserWithRole('pasien'));
+
+        $this->createAppointment(
+            $patientId,
+            $doctorId,
+            today()->toDateString(),
+            '09:00:00',
+        );
+
+        $this->actingAs($doctorUser)
+            ->get(route('dokter.dashboard'))
+            ->assertOk()
+            ->assertSee('dashboard-row--today', false)
+            ->assertSee('dashboard-badge--hari-ini', false)
+            ->assertSee('Hari ini');
     }
 
     public function test_doctor_can_manage_their_own_practice_schedule(): void
@@ -590,6 +612,60 @@ class ClinicFeaturesTest extends TestCase
         $this->actingAs($doctorUser)
             ->delete(route('dokter.jadwal-praktik.destroy', $otherScheduleId))
             ->assertNotFound();
+    }
+
+    public function test_doctor_can_bulk_delete_practice_schedules(): void
+    {
+        $doctorUser = $this->createUserWithRole('dokter');
+        $doctorId = $this->createDoctor($doctorUser);
+        $otherDoctorUser = $this->createUserWithRole('dokter');
+        $otherDoctorId = $this->createDoctor($otherDoctorUser);
+
+        $this->actingAs($doctorUser)
+            ->post(route('dokter.jadwal-praktik.store'), [
+                'weekday_start' => 1,
+                'weekday_end' => 6,
+                'start_time' => '09:00',
+                'end_time' => '12:00',
+                'duration' => 15,
+                'max_patients' => 20,
+            ])
+            ->assertRedirect(route('dokter.jadwal-praktik.index'));
+
+        $otherScheduleId = DB::table('jadwal_dokter')->insertGetId([
+            'dokter_id' => $otherDoctorId,
+            'hari_dalam_minggu' => 1,
+            'waktu_mulai' => '09:00:00',
+            'waktu_selesai' => '12:00:00',
+            'durasi_janji_menit' => 15,
+            'maksimal_pasien' => 20,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($doctorUser)
+            ->get(route('dokter.jadwal-praktik.index'))
+            ->assertOk()
+            ->assertSee('id="bulk-delete-schedule-form"', false)
+            ->assertSee('Pilih semua');
+
+        $selectedIds = DB::table('jadwal_dokter')
+            ->where('dokter_id', $doctorId)
+            ->whereIn('hari_dalam_minggu', [1, 2, 3, 4, 5])
+            ->pluck('id')
+            ->all();
+
+        $this->actingAs($doctorUser)
+            ->delete(route('dokter.jadwal-praktik.destroy-bulk'), [
+                'schedule_ids' => [...$selectedIds, $otherScheduleId],
+            ])
+            ->assertRedirect(route('dokter.jadwal-praktik.index'));
+
+        $this->assertSame([6], DB::table('jadwal_dokter')
+            ->where('dokter_id', $doctorId)
+            ->pluck('hari_dalam_minggu')
+            ->all());
+        $this->assertDatabaseHas('jadwal_dokter', ['id' => $otherScheduleId]);
     }
 
     public function test_doctor_can_update_their_profile_and_upload_or_remove_a_photo(): void

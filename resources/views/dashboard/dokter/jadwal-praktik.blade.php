@@ -67,14 +67,47 @@
                         <span>Tambahkan jadwal agar pasien dapat membuat janji temu.</span>
                     </div>
                 @else
+                    <form
+                        id="bulk-delete-schedule-form"
+                        class="doctor-schedule-bulk-bar"
+                        method="POST"
+                        action="{{ route('dokter.jadwal-praktik.destroy-bulk') }}"
+                        onsubmit="return confirmBulkScheduleDelete()"
+                    >
+                        @csrf
+                        @method('DELETE')
+                        <label class="doctor-schedule-select-all">
+                            <input type="checkbox" class="doctor-schedule-checkbox" id="select-all-schedules">
+                            <span>Pilih semua</span>
+                        </label>
+                        <button
+                            class="patient-button patient-button--light"
+                            id="bulk-delete-schedule-button"
+                            type="submit"
+                            disabled
+                        >
+                            Hapus terpilih
+                        </button>
+                    </form>
                     <div class="doctor-schedule-list">
                         @foreach ($schedules as $schedule)
                             <details class="doctor-schedule-card doctor-schedule-item">
                                 <summary class="doctor-schedule-summary">
-                                    <span class="doctor-schedule-details">
-                                        <span class="patient-card-eyebrow">{{ ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][$schedule->hari_dalam_minggu] ?? '—' }}</span>
-                                        <strong>{{ substr($schedule->waktu_mulai, 0, 5) }}–{{ substr($schedule->waktu_selesai, 0, 5) }}</strong>
-                                        <span class="muted">{{ $schedule->durasi_janji_menit }} menit per pasien &bull; Maks. {{ $schedule->maksimal_pasien }}</span>
+                                    <span class="doctor-schedule-summary-left">
+                                        <input
+                                            type="checkbox"
+                                            class="doctor-schedule-checkbox schedule-select-checkbox"
+                                            name="schedule_ids[]"
+                                            value="{{ $schedule->id }}"
+                                            form="bulk-delete-schedule-form"
+                                            aria-label="Pilih jadwal {{ ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][$schedule->hari_dalam_minggu] ?? '' }}"
+                                            onclick="event.stopPropagation()"
+                                        >
+                                        <span class="doctor-schedule-details">
+                                            <span class="patient-card-eyebrow">{{ ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][$schedule->hari_dalam_minggu] ?? '—' }}</span>
+                                            <strong>{{ substr($schedule->waktu_mulai, 0, 5) }}–{{ substr($schedule->waktu_selesai, 0, 5) }}</strong>
+                                            <span class="muted">{{ $schedule->durasi_janji_menit }} menit per pasien &bull; Maks. {{ $schedule->maksimal_pasien }}</span>
+                                        </span>
                                     </span>
                                     <span class="doctor-medicine-toggle-label">Edit</span>
                                 </summary>
@@ -125,4 +158,45 @@
             </div>
         </div>
     </section>
+
+    <script>
+        const selectAllCheckbox = document.getElementById('select-all-schedules');
+        const scheduleCheckboxes = Array.from(document.querySelectorAll('.schedule-select-checkbox'));
+        const bulkDeleteButton = document.getElementById('bulk-delete-schedule-button');
+
+        function syncBulkScheduleSelection() {
+            const checkedCount = scheduleCheckboxes.filter((checkbox) => checkbox.checked).length;
+
+            if (bulkDeleteButton) {
+                bulkDeleteButton.disabled = checkedCount === 0;
+                bulkDeleteButton.textContent = checkedCount > 0
+                    ? `Hapus terpilih (${checkedCount})`
+                    : 'Hapus terpilih';
+            }
+
+            if (selectAllCheckbox) {
+                selectAllCheckbox.checked = scheduleCheckboxes.length > 0 && checkedCount === scheduleCheckboxes.length;
+                selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < scheduleCheckboxes.length;
+            }
+        }
+
+        function confirmBulkScheduleDelete() {
+            const checkedCount = scheduleCheckboxes.filter((checkbox) => checkbox.checked).length;
+
+            return checkedCount > 0 && confirm(`Hapus ${checkedCount} jadwal praktik yang dipilih?`);
+        }
+
+        if (selectAllCheckbox && scheduleCheckboxes.length > 0) {
+            selectAllCheckbox.addEventListener('change', () => {
+                scheduleCheckboxes.forEach((checkbox) => {
+                    checkbox.checked = selectAllCheckbox.checked;
+                });
+                syncBulkScheduleSelection();
+            });
+
+            scheduleCheckboxes.forEach((checkbox) => {
+                checkbox.addEventListener('change', syncBulkScheduleSelection);
+            });
+        }
+    </script>
 @endsection
