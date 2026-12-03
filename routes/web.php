@@ -143,6 +143,9 @@ Route::middleware(['auth', 'peran:pasien'])->group(function () {
     Route::get('/pasien/dashboard', [DashboardController::class, 'pasien'])->name('pasien.dashboard');
     Route::get('/pasien/janji-temu', [DashboardController::class, 'janjiTemu'])
         ->name('pasien.janji-temu');
+    Route::get('/pasien/janji-temu/{appointment}', [AppointmentController::class, 'show'])
+        ->whereNumber('appointment')
+        ->name('pasien.janji-temu.show');
     Route::get('/pasien/riwayat-medis', [DashboardController::class, 'riwayatMedis'])
         ->name('pasien.riwayat-medis');
     Route::get('/pasien/pembayaran', [DashboardController::class, 'pembayaran'])
