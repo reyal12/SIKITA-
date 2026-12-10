@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Percayai reverse proxy (seperti Vercel Edge) agar HTTPS dan IP klien terbaca benar
+        $middleware->trustProxies(at: '*');
+
         // Daftarkan alias middleware hak akses peran dan timeout sesi
         $middleware->alias([
             'peran' => CheckPeran::class,

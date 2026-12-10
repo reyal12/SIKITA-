@@ -26,9 +26,7 @@ class LoginController extends Controller
         return view('auth.login', ['doctorLogin' => true]);
     }
 
-    /**
-     * Tangani permintaan autentikasi login pengguna.
-     */
+    
     public function login(LoginRequest $request): RedirectResponse
     {
         // Autentikasi kredensial dan proteksi rate limiting 5 percobaan/menit
@@ -42,7 +40,7 @@ class LoginController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        // Jika pengguna belum memiliki peran sama sekali, tetapkan peran 'pasien' sebagai default
+        
         if ($user->peran()->count() === 0) {
             $peranPasien = Peran::firstOrCreate(
                 ['kode' => 'pasien'],

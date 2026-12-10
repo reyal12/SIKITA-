@@ -39,7 +39,6 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Semua halaman dan aksi administrasi wajib login dan memiliki peran admin.
 Route::middleware(['auth', 'peran:admin'])
     ->prefix('admin')
     ->name('admin.')
